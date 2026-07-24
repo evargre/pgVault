@@ -1,0 +1,17 @@
+@import "./partials/tailwind.css";
+@import "./partials/alpine.css";
+@import "./partials/general.css";
+@import "./partials/nodx-lucide.css";
+@import "./partials/htmx.css";
+@import "./partials/slim-select.css";
+@import "./partials/notyf.css";
+@import "./partials/scrollbar.css";
+
+/* The canonical PgVault mark is black; invert it only on the dark theme. */
+.pgvault-logo {
+  filter: none;
+}
+
+[data-theme="dark"] .pgvault-logo {
+  filter: invert(1);
+}

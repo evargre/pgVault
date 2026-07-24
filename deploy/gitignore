@@ -1,0 +1,53 @@
+# =============================================================================
+# Copia este archivo a /opt/backups/.gitignore antes de hacer git init allí:
+#   cp pgvault-src/deploy/gitignore /opt/backups/.gitignore
+# =============================================================================
+
+# --- Secrets & local env ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+**/secrets/
+
+# --- Docker Compose with real credentials ---
+docker-compose.yml
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# --- PostgreSQL metadata (runtime cluster data) ---
+pgvault_db_data/
+
+# --- Application runtime data ---
+pgvault-src/local-storage/*
+!pgvault-src/local-storage/.gitkeep
+
+# --- Backups, dumps, exports ---
+*.dump
+*.sql
+*.sql.gz
+*.backup
+*.bak
+pgvault-metadata-*.dump
+
+# --- Build / dependencies (pgvault-src) ---
+pgvault-src/node_modules/
+pgvault-src/dist/
+pgvault-src/.task/
+pgvault-src/tmp/
+pgvault-src/temp/
+pgvault-src/internal/database/dbgen/
+pgvault-src/internal/view/static/build/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

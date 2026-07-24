@@ -1,0 +1,6 @@
+# Optional override: mount a host directory for "Local server storage" destinations.
+# Usage: docker compose -f docker-compose.example.yml -f docker-compose.local-storage.yml up -d
+services:
+  pgvault:
+    volumes:
+      - ./local-storage:/local-storage

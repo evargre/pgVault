@@ -1,0 +1,75 @@
+# PgVault — example stack for local development or small deployments.
+#
+# 1. Copy this file to docker-compose.yml (or merge with your own).
+# 2. Copy .env.example to .env and set PGVAULT_ENCRYPTION_KEY to a long random value.
+# 3. Run: docker compose up -d --build
+# 4. Open http://localhost:8085 and create the first administrator account.
+
+services:
+  pgvault:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: pgvault:local
+    container_name: pgvault_app
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      PGVAULT_ENCRYPTION_KEY: ${PGVAULT_ENCRYPTION_KEY:?Set PGVAULT_ENCRYPTION_KEY in .env}
+      PGVAULT_POSTGRES_CONN_STRING: postgresql://pgvault:pgvault@postgres:5432/pgvault?sslmode=disable
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Local backup files (when a task uses "Local" storage)
+      - pgvault_backups:/backups
+      # Local filesystem destinations (type "Local server storage")
+      - pgvault_local_storage:/local-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: pgvault_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pgvault
+      POSTGRES_PASSWORD: pgvault
+      POSTGRES_DB: pgvault
+    volumes:
+      - pgvault_metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgvault -d pgvault"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional but recommended: S3-compatible storage for testing remote destinations.
+  # In MinIO console (http://localhost:9001) create a bucket and use:
+  #   Endpoint: http://minio:9000
+  #   Access key / secret key: see MINIO_ROOT_* below
+  minio:
+    image: minio/minio:latest
+    container_name: pgvault_minio
+    restart: unless-stopped
+    ports:
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-pgvault_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio-password}
+    command: server /data --console-address ":9001"
+    volumes:
+      - pgvault_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgvault_metadata:
+  pgvault_backups:
+  pgvault_local_storage:
+  pgvault_minio_data:

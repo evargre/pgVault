@@ -1,0 +1,63 @@
+# Environment & secrets
+.env
+.env.*
+!.env.dev
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+
+# NodeJS
+node_modules/
+
+# Distribution / build
+dist/
+internal/database/dbgen/
+internal/view/static/build/
+
+# IDE
+.idea/
+.vscode/
+
+# Temp
+tmp/
+temp/
+.task/
+
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace
+go.work
+go.work.sum
+
+# Runtime backup data
+local-storage/*
+!local-storage/.gitkeep
+
+# Database dumps & backup archives (not application SQL source)
+*.dump
+*.backup
+*.bak
+/*.sql
+/*.sql.gz
+
+# Docker Compose with production credentials (use docker-compose.example.yml)
+docker-compose.yml
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*~

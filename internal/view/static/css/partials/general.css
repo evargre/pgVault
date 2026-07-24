@@ -1,0 +1,87 @@
+html {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.table tbody tr {
+  @apply hover:bg-base-200;
+}
+
+.dashboard-shell {
+  font-feature-settings: "ss01" 1, "cv02" 1;
+}
+
+.dashboard-shell .rounded-box {
+  border-radius: 1.5rem;
+}
+
+.dashboard-shell .shadow-md,
+.dashboard-shell .shadow-sm {
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.025), 0 10px 30px rgb(16 24 40 / 0.045);
+}
+
+.dashboard-shell .btn {
+  border-radius: 9999px;
+  font-weight: 650;
+  text-transform: none;
+}
+
+.dashboard-shell .btn-square,
+.dashboard-shell .btn-circle {
+  border-radius: 9999px;
+}
+
+.dashboard-shell :is(.input, .select, .textarea, .file-input) {
+  border-radius: 0.9rem;
+  border-color: hsl(var(--bc) / 0.12);
+  background-color: hsl(var(--b1));
+}
+
+.dashboard-shell .table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dashboard-shell .table thead th {
+  border-bottom: 1px solid hsl(var(--bc) / 0.08);
+  color: hsl(var(--bc) / 0.42);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dashboard-shell .table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.dashboard-shell .table tbody td {
+  border-bottom-color: hsl(var(--bc) / 0.055);
+}
+
+.dashboard-shell .badge {
+  border-radius: 9999px;
+  font-weight: 650;
+}
+
+@media (max-width: 767px) {
+  #dashboard-aside {
+    width: 76px;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  #dashboard-aside nav a,
+  #dashboard-aside > div:last-child a {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  #dashboard-aside nav a > span:last-child,
+  #dashboard-aside > div:last-child a > span:last-child,
+  #dashboard-aside > a > div:last-child,
+  #dashboard-aside > p {
+    display: none;
+  }
+}

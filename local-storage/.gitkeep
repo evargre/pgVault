@@ -1,0 +1,2 @@
+# Local backup files are written here when using "Local server storage" destinations.
+# Mount this directory into the container at /local-storage.

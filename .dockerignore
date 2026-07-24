@@ -1,0 +1,13 @@
+# Ignore build artefacts and dependencies in Docker context
+node_modules/
+dist/
+internal/database/dbgen/
+internal/view/static/build/
+.git/
+.env
+.env.*
+!.env.example
+local-storage/*
+!local-storage/.gitkeep
+*.dump
+pgvault_db_data/

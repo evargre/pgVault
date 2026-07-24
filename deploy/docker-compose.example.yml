@@ -1,0 +1,65 @@
+# Example deployment for /opt/backups layout (pgvault-src as subdirectory).
+#
+# Setup:
+#   cp pgvault-src/deploy/docker-compose.example.yml /opt/backups/docker-compose.yml
+#   cp pgvault-src/deploy/env.example /opt/backups/.env
+#   # Edit /opt/backups/.env with real secrets
+#
+# docker-compose.yml and .env are gitignored — never commit them.
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: pgvault_s3_local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-change-me-minio-user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio-password}
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgvault:
+    image: pgvault-local:latest
+    build:
+      context: ./pgvault-src
+      dockerfile: docker/Dockerfile
+    container_name: pgvault_app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8085"
+    environment:
+      PGVAULT_ENCRYPTION_KEY: ${PGVAULT_ENCRYPTION_KEY:?Set in .env}
+      PGVAULT_POSTGRES_CONN_STRING: postgresql://pgvault_user:${POSTGRES_PASSWORD:-change-me-db-password}@pgvault_db:5432/pgvault_metadata?sslmode=disable
+      TZ: ${TZ:-Europe/Madrid}
+    depends_on:
+      pgvault_db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  pgvault_db:
+    image: postgres:16-alpine
+    container_name: pgvault_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pgvault_user
+      POSTGRES_DB: pgvault_metadata
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+    volumes:
+      - ./pgvault_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgvault_user -d pgvault_metadata"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  minio_data:
