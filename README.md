@@ -3,6 +3,12 @@
 **PgVault** is a self-hosted PostgreSQL backup operations console. It schedules `pg_dump` jobs, streams archives directly to local or S3-compatible storage, tracks daily coverage, and gives operators a clear path from backup to restore.
 
 ---
+<img width="1909" height="895" alt="Screenshot_1" src="https://github.com/user-attachments/assets/1d4a21e9-5312-4618-b64f-34efada7045f" />
+<img width="1911" height="896" alt="Screenshot_2" src="https://github.com/user-attachments/assets/51fa1a5d-5c6c-4226-b655-c5ab739fc482" />
+<img width="1905" height="900" alt="Screenshot_3" src="https://github.com/user-attachments/assets/9bca3203-93c5-49e7-852c-342952d15bb2" />
+<img width="1912" height="904" alt="Screenshot_4" src="https://github.com/user-attachments/assets/d84701c0-e75d-4078-b3bc-ff3e80958393" />
+<img width="1915" height="897" alt="Screenshot_5" src="https://github.com/user-attachments/assets/1d2b84d4-bbdc-4edd-93ad-8dc4f4034be3" />
+
 
 ## Why use PgVault?
 
