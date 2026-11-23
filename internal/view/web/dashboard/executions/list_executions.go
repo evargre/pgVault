@@ -74,6 +74,7 @@ func listExecutions(
 		trs = append(trs, nodx.Tr(
 			nodx.Td(component.OptionsDropdown(
 				showExecutionButton(execution),
+				downloadExecutionButton(execution),
 				retryExecutionButton(execution),
 				stopExecutionButton(execution),
 				restoreExecutionButton(execution),

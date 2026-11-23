@@ -36,7 +36,7 @@ func dashboardAside() nodx.Node {
 			nodx.Class("space-y-1.5"),
 			dashboardAsideItem(lucide.LayoutDashboard, "Dashboard", pathutil.BuildPath("/dashboard"), true),
 			dashboardAsideItem(lucide.DatabaseBackup, "Backups", pathutil.BuildPath("/dashboard/backups"), false, pathutil.BuildPath("/dashboard/databases"), pathutil.BuildPath("/dashboard/destinations")),
-			dashboardAsideItem(lucide.Activity, "Activity", pathutil.BuildPath("/dashboard/executions"), false, pathutil.BuildPath("/dashboard/restorations")),
+			dashboardAsideItem(lucide.Activity, "Activity", pathutil.BuildPath("/dashboard/executions"), false, pathutil.BuildPath("/dashboard/restorations"), pathutil.BuildPath("/dashboard/archives")),
 			dashboardAsideItem(lucide.Bell, "Notifications", pathutil.BuildPath("/dashboard/webhooks"), false),
 			dashboardAsideItem(lucide.ShieldCheck, "Administration", pathutil.BuildPath("/dashboard/administrators"), false, pathutil.BuildPath("/dashboard/profile")),
 		),

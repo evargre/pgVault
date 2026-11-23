@@ -10,6 +10,7 @@ import (
 	"pgvault/internal/util/timeutil"
 	"pgvault/internal/view/reqctx"
 	"pgvault/internal/view/web/component"
+	"pgvault/internal/view/web/dashboard/archives"
 	"pgvault/internal/view/web/dashboard/filters"
 	executionsui "pgvault/internal/view/web/dashboard/executions"
 	"pgvault/internal/view/web/layout"
@@ -106,11 +107,7 @@ func guidePage(
 	}
 
 	content := []nodx.Node{
-		component.SectionTabs(
-			component.SectionTab{Label: "Executions", Href: pathutil.BuildPath("/dashboard/executions")},
-			component.SectionTab{Label: "Restorations", Href: pathutil.BuildPath("/dashboard/restorations")},
-			component.SectionTab{Label: "Guided restore", Href: pathutil.BuildPath("/dashboard/restorations/guide"), Active: true},
-		),
+		archives.ActivitySectionTabs("guided"),
 		component.H1Text("Guided restore"),
 		component.CardBox(component.CardBoxParams{
 			Class: "mt-4",

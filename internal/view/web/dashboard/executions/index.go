@@ -7,6 +7,7 @@ import (
 	"pgvault/internal/util/pathutil"
 	"pgvault/internal/view/reqctx"
 	"pgvault/internal/view/web/component"
+	"pgvault/internal/view/web/dashboard/archives"
 	"pgvault/internal/view/web/layout"
 	"github.com/labstack/echo/v4"
 	nodx "github.com/nodxdev/nodxgo"
@@ -20,11 +21,7 @@ func (h *handlers) indexPageHandler(c echo.Context) error {
 
 func indexPage(reqCtx reqctx.Ctx) nodx.Node {
 	content := []nodx.Node{
-		component.SectionTabs(
-			component.SectionTab{Label: "Executions", Href: pathutil.BuildPath("/dashboard/executions"), Active: true},
-			component.SectionTab{Label: "Restorations", Href: pathutil.BuildPath("/dashboard/restorations")},
-			component.SectionTab{Label: "Guided restore", Href: pathutil.BuildPath("/dashboard/restorations/guide")},
-		),
+		archives.ActivitySectionTabs("executions"),
 		nodx.Div(
 			nodx.Class("flex flex-wrap items-center justify-between gap-2"),
 			component.H1Text("Executions"),

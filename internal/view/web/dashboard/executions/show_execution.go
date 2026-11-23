@@ -3,8 +3,9 @@ package executions
 import (
 	"database/sql"
 	"fmt"
+	"mime"
 	"net/http"
-	"path/filepath"
+	"strconv"
 	"time"
 
 	"pgvault/internal/database/dbgen"
@@ -45,18 +46,28 @@ func (h *handlers) downloadExecutionHandler(c echo.Context) error {
 		return c.String(http.StatusBadRequest, err.Error())
 	}
 
-	isLocal, link, err := h.servs.ExecutionsService.GetExecutionDownloadLinkOrPath(
-		ctx, executionID,
-	)
+	download, err := h.servs.ExecutionsService.OpenExecutionDownload(ctx, executionID)
 	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
 
-	if isLocal {
-		return c.Attachment(link, filepath.Base(link))
+	if download.LocalPath != "" {
+		return c.Attachment(download.LocalPath, download.FileName)
 	}
 
-	return c.Redirect(http.StatusFound, link)
+	defer download.Body.Close()
+
+	disposition := mime.FormatMediaType(
+		"attachment", map[string]string{"filename": download.FileName},
+	)
+	c.Response().Header().Set(echo.HeaderContentDisposition, disposition)
+	if download.ContentLength >= 0 {
+		c.Response().Header().Set(
+			echo.HeaderContentLength, strconv.FormatInt(download.ContentLength, 10),
+		)
+	}
+
+	return c.Stream(http.StatusOK, download.ContentType, download.Body)
 }
 
 func (h *handlers) executionDetailsHandler(c echo.Context) error {

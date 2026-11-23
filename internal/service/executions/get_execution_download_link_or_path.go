@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"pgvault/internal/database/dbgen"
 	"github.com/google/uuid"
 )
 
@@ -18,12 +17,7 @@ import (
 func (s *Service) GetExecutionDownloadLinkOrPath(
 	ctx context.Context, executionID uuid.UUID,
 ) (bool, string, error) {
-	data, err := s.dbgen.ExecutionsServiceGetDownloadLinkOrPathData(
-		ctx, dbgen.ExecutionsServiceGetDownloadLinkOrPathDataParams{
-			ExecutionID:   executionID,
-			DecryptionKey: s.env.PGVAULT_ENCRYPTION_KEY,
-		},
-	)
+	data, err := s.getExecutionDownloadData(ctx, executionID)
 	if err != nil {
 		return false, "", err
 	}

@@ -4,6 +4,7 @@ import (
 	"pgvault/internal/service"
 	"pgvault/internal/view/middleware"
 	"pgvault/internal/view/web/dashboard/administrators"
+	"pgvault/internal/view/web/dashboard/archives"
 	"pgvault/internal/view/web/dashboard/backups"
 	"pgvault/internal/view/web/dashboard/databases"
 	"pgvault/internal/view/web/dashboard/destinations"
@@ -25,6 +26,7 @@ func MountRouter(
 	backups.MountRouter(parent.Group("/backups"), mids, servs)
 	administrators.MountRouter(parent.Group("/administrators"), mids, servs)
 	executions.MountRouter(parent.Group("/executions"), mids, servs)
+	archives.MountRouter(parent.Group("/archives"), mids, servs)
 	restorations.MountRouter(parent.Group("/restorations"), mids, servs)
 	webhooks.MountRouter(parent.Group("/webhooks"), mids, servs)
 	profile.MountRouter(parent.Group("/profile"), mids, servs)

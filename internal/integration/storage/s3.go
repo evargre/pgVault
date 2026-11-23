@@ -148,6 +148,40 @@ func (Client) S3Delete(
 	return nil
 }
 
+// S3Open returns a reader for an object stored in S3.
+//
+// Content length is -1 when the remote API does not report a size.
+func (Client) S3Open(
+	accessKey, secretKey, region, endpoint, bucketName, key string,
+) (io.ReadCloser, int64, error) {
+	s3Client, err := createS3Client(
+		accessKey, secretKey, region, endpoint,
+	)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	key = strutil.RemoveLeadingSlash(key)
+
+	out, err := s3Client.GetObject(
+		context.TODO(),
+		&s3.GetObjectInput{
+			Bucket: aws.String(bucketName),
+			Key:    aws.String(key),
+		},
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get file from S3: %w", err)
+	}
+
+	contentLength := int64(-1)
+	if out.ContentLength != nil {
+		contentLength = *out.ContentLength
+	}
+
+	return out.Body, contentLength, nil
+}
+
 // S3GetDownloadLink generates a presigned URL for downloading a file from S3
 func (Client) S3GetDownloadLink(
 	accessKey, secretKey, region, endpoint, bucketName, key string,

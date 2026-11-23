@@ -66,9 +66,15 @@ func listDatabases(
 					nodx.Class("flex flex-col space-y-1"),
 					component.OptionsDropdownA(
 						nodx.Href(pathutil.BuildPath(
+							fmt.Sprintf("/dashboard/archives?database=%s", database.ID),
+						)),
+						lucide.History(),
+						component.SpanText("Backup history"),
+					),
+					component.OptionsDropdownA(
+						nodx.Href(pathutil.BuildPath(
 							fmt.Sprintf("/dashboard/executions?database=%s", database.ID),
 						)),
-						nodx.Target("_blank"),
 						lucide.List(),
 						component.SpanText("Show executions"),
 					),
