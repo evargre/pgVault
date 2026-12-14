@@ -65,15 +65,28 @@ func indexPage(reqCtx reqctx.Ctx, users []dbgen.UsersServiceListUsersRow) nodx.N
 	}
 
 	content := []nodx.Node{
-		component.SectionTabs(
-			component.SectionTab{Label: "Administrators", Href: pathutil.BuildPath("/dashboard/administrators"), Active: true},
-			component.SectionTab{Label: "My profile", Href: pathutil.BuildPath("/dashboard/profile")},
-		),
 		nodx.Div(
 			nodx.Class("flex flex-wrap items-end justify-between gap-3"),
-			nodx.Div(component.H1Text("Administrators"), nodx.P(nodx.Class("mt-1 text-sm text-base-content/50"), nodx.Text("Users with full access to PgVault"))),
+			nodx.Div(component.H1Text("Users"), nodx.P(nodx.Class("mt-1 text-sm text-base-content/50"), nodx.Text("Users with full access to PgVault"))),
 			nodx.SpanEl(nodx.Class("badge badge-primary badge-lg"), nodx.Text(fmt.Sprintf("%d accounts", len(users)))),
 		),
+		component.CardBox(component.CardBoxParams{
+			Class: "mt-5",
+			Children: []nodx.Node{
+				nodx.Div(
+					nodx.Class("flex flex-wrap items-center justify-between gap-3"),
+					nodx.Div(
+						component.H2Text("My account"),
+						component.PText("Change your password, manage sessions and two-factor authentication."),
+					),
+					nodx.A(
+						nodx.Href(pathutil.BuildPath("/dashboard/profile")),
+						nodx.Class("btn btn-neutral btn-sm"),
+						component.SpanText("Open my account"),
+					),
+				),
+			},
+		}),
 		nodx.Div(
 			nodx.Class("mt-5 grid grid-cols-1 gap-4 desk:grid-cols-3"),
 			component.CardBox(component.CardBoxParams{Class: "desk:col-span-2", Children: []nodx.Node{
@@ -100,5 +113,5 @@ func indexPage(reqCtx reqctx.Ctx, users []dbgen.UsersServiceListUsersRow) nodx.N
 			}}),
 		),
 	}
-	return layout.Dashboard(reqCtx, layout.DashboardParams{Title: "Administrators", Body: content})
+	return layout.Dashboard(reqCtx, layout.DashboardParams{Title: "Users", Body: content})
 }

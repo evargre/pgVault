@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 
-	execsvc "pgvault/internal/service/executions"
 	"pgvault/internal/database/dbgen"
 	"pgvault/internal/util/echoutil"
 	"pgvault/internal/util/paginateutil"
@@ -13,7 +12,6 @@ import (
 	"pgvault/internal/validate"
 	"pgvault/internal/view/web/component"
 	"pgvault/internal/view/web/respondhtmx"
-	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	nodx "github.com/nodxdev/nodxgo"
 	htmx "github.com/nodxdev/nodxgo-htmx"
@@ -34,9 +32,14 @@ func (h *handlers) listExecutionsHandler(c echo.Context) error {
 		return respondhtmx.ToastError(c, err.Error())
 	}
 
-	params, err := defaultExecutionsParams(queryData.Page, 20)
-	if err != nil {
+	var filter historyFilterData
+	if err := c.Bind(&filter); err != nil {
 		return respondhtmx.ToastError(c, err.Error())
+	}
+
+	params, err := filter.params(queryData.Page, 20)
+	if err != nil {
+		return respondhtmx.ToastError(c, "Invalid filter value")
 	}
 
 	pagination, executions, err := h.servs.ExecutionsService.PaginateExecutions(ctx, params)
@@ -46,15 +49,6 @@ func (h *handlers) listExecutionsHandler(c echo.Context) error {
 
 	return echoutil.RenderNodx(
 		c, http.StatusOK, listExecutions(pagination, executions),
-	)
-}
-
-func defaultExecutionsParams(page, limit int) (execsvc.PaginateExecutionsParams, error) {
-	return execsvc.PaginateExecutionsParamsFromFilters(
-		execsvc.ExecutionPeriodFilter{Scope: "today"},
-		page, limit,
-		uuid.NullUUID{}, uuid.NullUUID{}, uuid.NullUUID{},
-		"", "",
 	)
 }
 

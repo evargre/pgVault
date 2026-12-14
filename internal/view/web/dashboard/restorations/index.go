@@ -3,11 +3,11 @@ package restorations
 import (
 	"net/http"
 
+	"pgvault/internal/database/dbgen"
 	"pgvault/internal/util/echoutil"
 	"pgvault/internal/util/pathutil"
 	"pgvault/internal/view/reqctx"
 	"pgvault/internal/view/web/component"
-	"pgvault/internal/view/web/dashboard/archives"
 	executionsui "pgvault/internal/view/web/dashboard/executions"
 	"pgvault/internal/view/web/layout"
 	"github.com/labstack/echo/v4"
@@ -17,13 +17,57 @@ import (
 
 func (h *handlers) indexPageHandler(c echo.Context) error {
 	reqCtx := reqctx.GetCtx(c)
-	return echoutil.RenderNodx(c, http.StatusOK, indexPage(reqCtx))
+	ctx := c.Request().Context()
+
+	var filter guideFilterData
+	if err := c.Bind(&filter); err != nil {
+		return c.String(http.StatusBadRequest, err.Error())
+	}
+
+	databases, err := h.servs.DatabasesService.GetAllDatabases(ctx)
+	if err != nil {
+		return c.String(http.StatusInternalServerError, err.Error())
+	}
+	backups, err := h.servs.BackupsService.GetAllBackups(ctx)
+	if err != nil {
+		return c.String(http.StatusInternalServerError, err.Error())
+	}
+
+	var executions []dbgen.ExecutionsServicePaginateExecutionsRow
+	if filter.Database != "" {
+		params, err := guideExecutionsParams(filter, 1, 50)
+		if err != nil {
+			return c.String(http.StatusBadRequest, "Invalid filter value")
+		}
+		_, executions, err = h.servs.ExecutionsService.PaginateExecutions(ctx, params)
+		if err != nil {
+			return c.String(http.StatusInternalServerError, err.Error())
+		}
+	}
+
+	return echoutil.RenderNodx(c, http.StatusOK, indexPage(reqCtx, filter, databases, backups, executions))
 }
 
-func indexPage(reqCtx reqctx.Ctx) nodx.Node {
+// guideRedirectHandler keeps the former guided restore address working.
+func (h *handlers) guideRedirectHandler(c echo.Context) error {
+	target := pathutil.BuildPath("/dashboard/restorations")
+	if query := c.Request().URL.RawQuery; query != "" {
+		target += "?" + query
+	}
+	return c.Redirect(http.StatusFound, target)
+}
+
+func indexPage(
+	reqCtx reqctx.Ctx,
+	filter guideFilterData,
+	databases []dbgen.DatabasesServiceGetAllDatabasesRow,
+	backups []dbgen.Backup,
+	executions []dbgen.ExecutionsServicePaginateExecutionsRow,
+) nodx.Node {
 	content := []nodx.Node{
-		archives.ActivitySectionTabs("restorations"),
-		component.H1Text("Restorations"),
+		component.H1Text("Restore"),
+		guideSection(filter, databases, backups, executions),
+		component.H2Text("Restore history"),
 		component.CardBox(component.CardBoxParams{
 			Class: "mt-4",
 			Children: []nodx.Node{
@@ -57,7 +101,7 @@ func indexPage(reqCtx reqctx.Ctx) nodx.Node {
 	}
 
 	return layout.Dashboard(reqCtx, layout.DashboardParams{
-		Title: "Restorations",
+		Title: "Restore",
 		Body:  content,
 	})
 }

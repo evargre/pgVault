@@ -22,6 +22,7 @@ func MountRouter(
 	parent.GET("", h.indexPageHandler)
 	parent.GET("/list", h.listBackupsHandler)
 	parent.GET("/create-form", h.createBackupFormHandler)
+	parent.GET("/:backupID", h.detailPageHandler)
 	parent.GET("/:backupID/edit-form", h.editBackupFormHandler)
 	parent.POST("", h.createBackupHandler)
 	parent.DELETE("/:backupID", h.deleteBackupHandler)

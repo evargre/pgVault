@@ -20,11 +20,6 @@ func (h *handlers) indexPageHandler(c echo.Context) error {
 
 func indexPage(reqCtx reqctx.Ctx) nodx.Node {
 	content := []nodx.Node{
-		component.SectionTabs(
-			component.SectionTab{Label: "Tasks", Href: pathutil.BuildPath("/dashboard/backups")},
-			component.SectionTab{Label: "Databases", Href: pathutil.BuildPath("/dashboard/databases")},
-			component.SectionTab{Label: "Storage", Href: pathutil.BuildPath("/dashboard/destinations"), Active: true},
-		),
 		nodx.Div(
 			nodx.Class("flex justify-between items-start space-x-2"),
 			nodx.Div(

@@ -6,7 +6,6 @@ import (
 	"pgvault/internal/database/dbgen"
 	"pgvault/internal/logger"
 	"pgvault/internal/util/echoutil"
-	"pgvault/internal/util/pathutil"
 	"pgvault/internal/view/reqctx"
 	"pgvault/internal/view/web/component"
 	"pgvault/internal/view/web/layout"
@@ -31,10 +30,6 @@ func (h *handlers) indexPageHandler(c echo.Context) error {
 
 func indexPage(reqCtx reqctx.Ctx, sessions []dbgen.Session) nodx.Node {
 	content := []nodx.Node{
-		component.SectionTabs(
-			component.SectionTab{Label: "Administrators", Href: pathutil.BuildPath("/dashboard/administrators")},
-			component.SectionTab{Label: "My profile", Href: pathutil.BuildPath("/dashboard/profile"), Active: true},
-		),
 		component.H1Text("Profile"),
 
 		nodx.Div(

@@ -21,6 +21,6 @@ func MountRouter(
 
 	parent.GET("", h.indexPageHandler)
 	parent.GET("/list", h.listRestorationsHandler)
-	parent.GET("/guide", h.guidePageHandler)
+	parent.GET("/guide", h.guideRedirectHandler)
 	parent.GET("/:restorationID/details", h.restorationDetailsHandler)
 }

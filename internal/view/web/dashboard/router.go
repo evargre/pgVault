@@ -1,10 +1,12 @@
 package dashboard
 
 import (
+	"net/http"
+
 	"pgvault/internal/service"
+	"pgvault/internal/util/pathutil"
 	"pgvault/internal/view/middleware"
 	"pgvault/internal/view/web/dashboard/administrators"
-	"pgvault/internal/view/web/dashboard/archives"
 	"pgvault/internal/view/web/dashboard/backups"
 	"pgvault/internal/view/web/dashboard/databases"
 	"pgvault/internal/view/web/dashboard/destinations"
@@ -26,7 +28,15 @@ func MountRouter(
 	backups.MountRouter(parent.Group("/backups"), mids, servs)
 	administrators.MountRouter(parent.Group("/administrators"), mids, servs)
 	executions.MountRouter(parent.Group("/executions"), mids, servs)
-	archives.MountRouter(parent.Group("/archives"), mids, servs)
+
+	// Backup archives were merged into the history page; keep old links working.
+	parent.GET("/archives", func(c echo.Context) error {
+		query := c.Request().URL.Query()
+		if query.Get("status") == "" {
+			query.Set("status", "success")
+		}
+		return c.Redirect(http.StatusFound, pathutil.BuildPath("/dashboard/executions?"+query.Encode()))
+	})
 	restorations.MountRouter(parent.Group("/restorations"), mids, servs)
 	webhooks.MountRouter(parent.Group("/webhooks"), mids, servs)
 	profile.MountRouter(parent.Group("/profile"), mids, servs)

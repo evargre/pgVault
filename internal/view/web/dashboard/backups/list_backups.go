@@ -88,7 +88,11 @@ func listBackups(
 				nodx.Div(
 					nodx.Class("flex items-center space-x-2"),
 					component.IsActivePing(backup.IsActive),
-					component.SpanText(backup.Name),
+					nodx.A(
+						nodx.Href(pathutil.BuildPath(fmt.Sprintf("/dashboard/backups/%s", backup.ID))),
+						nodx.Class("link link-hover"),
+						component.SpanText(backup.Name),
+					),
 				),
 			),
 			nodx.Td(component.SpanText(backup.Tag)),

@@ -1,21 +1,14 @@
 package restorations
 
 import (
-	"net/http"
-
 	execsvc "pgvault/internal/service/executions"
 	"pgvault/internal/database/dbgen"
-	"pgvault/internal/util/echoutil"
 	"pgvault/internal/util/pathutil"
 	"pgvault/internal/util/timeutil"
-	"pgvault/internal/view/reqctx"
 	"pgvault/internal/view/web/component"
-	"pgvault/internal/view/web/dashboard/archives"
 	"pgvault/internal/view/web/dashboard/filters"
 	executionsui "pgvault/internal/view/web/dashboard/executions"
-	"pgvault/internal/view/web/layout"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
 	nodx "github.com/nodxdev/nodxgo"
 	lucide "github.com/nodxdev/nodxgo-lucide"
 )
@@ -23,39 +16,6 @@ import (
 type guideFilterData struct {
 	Database string `query:"database"`
 	Backup   string `query:"backup"`
-}
-
-func (h *handlers) guidePageHandler(c echo.Context) error {
-	reqCtx := reqctx.GetCtx(c)
-	ctx := c.Request().Context()
-
-	var filter guideFilterData
-	if err := c.Bind(&filter); err != nil {
-		return c.String(http.StatusBadRequest, err.Error())
-	}
-
-	databases, err := h.servs.DatabasesService.GetAllDatabases(ctx)
-	if err != nil {
-		return c.String(http.StatusInternalServerError, err.Error())
-	}
-	backups, err := h.servs.BackupsService.GetAllBackups(ctx)
-	if err != nil {
-		return c.String(http.StatusInternalServerError, err.Error())
-	}
-
-	var executions []dbgen.ExecutionsServicePaginateExecutionsRow
-	if filter.Database != "" {
-		params, err := guideExecutionsParams(filter, 1, 50)
-		if err != nil {
-			return c.String(http.StatusBadRequest, "Invalid filter value")
-		}
-		_, executions, err = h.servs.ExecutionsService.PaginateExecutions(ctx, params)
-		if err != nil {
-			return c.String(http.StatusInternalServerError, err.Error())
-		}
-	}
-
-	return echoutil.RenderNodx(c, http.StatusOK, guidePage(reqCtx, filter, databases, backups, executions))
 }
 
 func guideExecutionsParams(filter guideFilterData, page, limit int) (execsvc.PaginateExecutionsParams, error) {
@@ -76,8 +36,9 @@ func guideExecutionsParams(filter guideFilterData, page, limit int) (execsvc.Pag
 	)
 }
 
-func guidePage(
-	reqCtx reqctx.Ctx,
+// guideSection renders the guided restore picker: choose a database, narrow
+// by backup task, then restore one of its successful executions.
+func guideSection(
 	filter guideFilterData,
 	databases []dbgen.DatabasesServiceGetAllDatabasesRow,
 	backups []dbgen.Backup,
@@ -106,37 +67,27 @@ func guidePage(
 		))
 	}
 
-	content := []nodx.Node{
-		archives.ActivitySectionTabs("guided"),
-		component.H1Text("Guided restore"),
-		component.CardBox(component.CardBoxParams{
-			Class: "mt-4",
-			Children: []nodx.Node{
+	return component.CardBox(component.CardBoxParams{
+		Class: "mt-4",
+		Children: []nodx.Node{
+			nodx.Div(
+				nodx.Role("alert"),
+				nodx.Class("alert alert-info mb-4"),
+				lucide.Info(),
 				nodx.Div(
-					nodx.Role("alert"),
-					nodx.Class("alert alert-info mb-4"),
-					lucide.Info(),
-					nodx.Div(
-						component.PText("Pick a database, optionally narrow by backup task, then restore a successful execution to an existing database or another target."),
-					),
+					component.PText("Pick a database, optionally narrow by backup task, then restore a successful execution to an existing database or another target."),
 				),
-				filters.BoostedGETForm(pathutil.BuildPath("/dashboard/restorations/guide"),
-					nodx.Div(
-						nodx.Class("grid gap-3 desk:grid-cols-2"),
-						filters.NativeSelect("database", "Database", filter.Database, databaseOptions...),
-						filters.NativeSelect("backup", "Backup task (optional)", filter.Backup, backupOptions...),
-					),
-					filters.ApplyBar(pathutil.BuildPath("/dashboard/restorations/guide")),
+			),
+			filters.BoostedGETForm(pathutil.BuildPath("/dashboard/restorations"),
+				nodx.Div(
+					nodx.Class("grid gap-3 desk:grid-cols-2"),
+					filters.NativeSelect("database", "Database", filter.Database, databaseOptions...),
+					filters.NativeSelect("backup", "Backup task (optional)", filter.Backup, backupOptions...),
 				),
-				guideExecutionsTable(filter, executions),
-			},
-		}),
-		executionsui.RestoreExecutionModal(),
-	}
-
-	return layout.Dashboard(reqCtx, layout.DashboardParams{
-		Title: "Guided restore",
-		Body:  content,
+				filters.ApplyBar(pathutil.BuildPath("/dashboard/restorations")),
+			),
+			guideExecutionsTable(filter, executions),
+		},
 	})
 }
 

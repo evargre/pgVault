@@ -31,15 +31,26 @@ func dashboardAside() nodx.Node {
 				nodx.P(nodx.Class("text-[11px] font-medium text-base-content/45"), nodx.Text("Backup control")),
 			),
 		),
-		nodx.P(nodx.Class("mb-2 mt-10 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/35"), nodx.Text("Workspace")),
-		nodx.Nav(
-			nodx.Class("space-y-1.5"),
-			dashboardAsideItem(lucide.LayoutDashboard, "Dashboard", pathutil.BuildPath("/dashboard"), true),
-			dashboardAsideItem(lucide.DatabaseBackup, "Backups", pathutil.BuildPath("/dashboard/backups"), false, pathutil.BuildPath("/dashboard/databases"), pathutil.BuildPath("/dashboard/destinations")),
-			dashboardAsideItem(lucide.Activity, "Activity", pathutil.BuildPath("/dashboard/executions"), false, pathutil.BuildPath("/dashboard/restorations"), pathutil.BuildPath("/dashboard/archives")),
-			dashboardAsideItem(lucide.Bell, "Notifications", pathutil.BuildPath("/dashboard/webhooks"), false),
-			dashboardAsideItem(lucide.ShieldCheck, "Administration", pathutil.BuildPath("/dashboard/administrators"), false, pathutil.BuildPath("/dashboard/profile")),
+		asideGroup("Operations",
+			dashboardAsideItem(lucide.LayoutDashboard, "Overview", pathutil.BuildPath("/dashboard"), true),
+			dashboardAsideItem(lucide.DatabaseBackup, "Backups", pathutil.BuildPath("/dashboard/backups"), false),
+			dashboardAsideItem(lucide.Activity, "History", pathutil.BuildPath("/dashboard/executions"), false),
+			dashboardAsideItem(lucide.ArchiveRestore, "Restore", pathutil.BuildPath("/dashboard/restorations"), false),
 		),
+		asideGroup("Configuration",
+			dashboardAsideItem(lucide.Database, "Databases", pathutil.BuildPath("/dashboard/databases"), false),
+			dashboardAsideItem(lucide.HardDrive, "Storage", pathutil.BuildPath("/dashboard/destinations"), false),
+			dashboardAsideItem(lucide.Bell, "Notifications", pathutil.BuildPath("/dashboard/webhooks"), false),
+			dashboardAsideItem(lucide.ShieldCheck, "Users", pathutil.BuildPath("/dashboard/administrators"), false, pathutil.BuildPath("/dashboard/profile")),
+		),
+	)
+}
+
+func asideGroup(label string, items ...nodx.Node) nodx.Node {
+	return nodx.Div(
+		nodx.Class("mt-8 first:mt-10"),
+		nodx.P(nodx.Class("mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/35"), nodx.Text(label)),
+		nodx.Nav(append([]nodx.Node{nodx.Class("space-y-1.5")}, items...)...),
 	)
 }
 
