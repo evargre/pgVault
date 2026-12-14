@@ -119,7 +119,7 @@ func recentExecutionsCard(executions []dbgen.ExecutionsServicePaginateExecutions
 		}
 		rows = append(rows, nodx.Tr(
 			nodx.Td(status),
-			nodx.Td(nodx.Class("font-medium"), nodx.Text(execution.DatabaseName)),
+			nodx.Td(nodx.Class("font-medium"), nodx.Text(component.DatabaseLabel(execution.DatabaseName))),
 			nodx.Td(nodx.Text(execution.BackupName)),
 			nodx.Td(nodx.Text(execution.StartedAt.Local().Format("15:04:05"))),
 			nodx.Td(nodx.Class("text-right"), nodx.Text(fileSize)),

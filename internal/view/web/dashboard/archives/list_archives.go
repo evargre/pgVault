@@ -91,7 +91,7 @@ func listArchiveRows(
 	for _, execution := range executions {
 		cells := []nodx.Node{}
 		if showDatabase {
-			cells = append(cells, nodx.Td(component.SpanText(execution.DatabaseName)))
+			cells = append(cells, nodx.Td(component.SpanText(component.DatabaseLabel(execution.DatabaseName))))
 		}
 		cells = append(cells,
 			nodx.Td(component.SpanText(execution.BackupName)),

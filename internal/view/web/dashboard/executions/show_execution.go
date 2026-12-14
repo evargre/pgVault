@@ -88,9 +88,13 @@ func (h *handlers) executionDetailsHandler(c echo.Context) error {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
 
-	database, err := h.servs.DatabasesService.GetDatabase(ctx, backup.DatabaseID)
-	if err != nil {
-		return c.String(http.StatusInternalServerError, err.Error())
+	databaseName := component.DatabaseLabel(sql.NullString{})
+	if backup.DatabaseID.Valid {
+		database, err := h.servs.DatabasesService.GetDatabase(ctx, backup.DatabaseID.UUID)
+		if err != nil {
+			return c.String(http.StatusInternalServerError, err.Error())
+		}
+		databaseName = database.Name
 	}
 
 	destinationName := sql.NullString{}
@@ -106,7 +110,7 @@ func (h *handlers) executionDetailsHandler(c echo.Context) error {
 		ID:                execution.ID,
 		Status:            execution.Status,
 		IntegrityStatus:   execution.IntegrityStatus,
-		DatabaseName:      database.Name,
+		DatabaseName:      databaseName,
 		BackupIsLocal:     backup.IsLocal,
 		DestinationName:   destinationName,
 		Message:           execution.Message,

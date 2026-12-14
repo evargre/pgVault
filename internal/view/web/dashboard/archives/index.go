@@ -70,7 +70,7 @@ func indexPage(
 		),
 	}
 	for _, backup := range backups {
-		if filter.Database != "" && backup.DatabaseID.String() != filter.Database {
+		if filter.Database != "" && (!backup.DatabaseID.Valid || backup.DatabaseID.UUID.String() != filter.Database) {
 			continue
 		}
 		backupOptions = append(backupOptions, nodx.Option(

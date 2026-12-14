@@ -97,7 +97,7 @@ func guidePage(
 		nodx.Option(nodx.Value(""), nodx.Text("All backup tasks"), nodx.If(filter.Backup == "", nodx.Selected(""))),
 	}
 	for _, backup := range backups {
-		if filter.Database != "" && backup.DatabaseID.String() != filter.Database {
+		if filter.Database != "" && (!backup.DatabaseID.Valid || backup.DatabaseID.UUID.String() != filter.Database) {
 			continue
 		}
 		backupOptions = append(backupOptions, nodx.Option(

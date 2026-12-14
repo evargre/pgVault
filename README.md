@@ -36,6 +36,7 @@ PgVault is aimed at **production operators** who want comprehensive control, det
 ## Features
 
 - Scheduled and on-demand PostgreSQL backups (`pg_dump`).
+- Remote file copies over **SFTP** (Linux or Windows with OpenSSH Server), alone or combined with a PostgreSQL dump in the same backup task.
 - PostgreSQL **13 through 18**.
 - **Local filesystem** and **S3-compatible** destinations.
 - Multi-database task creation and **bulk task administration**.

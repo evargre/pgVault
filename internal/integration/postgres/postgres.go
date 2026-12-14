@@ -204,38 +204,6 @@ func (Client) Dump(
 	return reader
 }
 
-// DumpZip runs the pg_dump command with the given parameters and returns the
-// ZIP-compressed SQL dump as an io.Reader.
-func (c *Client) DumpZip(
-	version PGVersion, connString string, params ...DumpParams,
-) io.Reader {
-	dumpReader := c.Dump(version, connString, params...)
-	if len(params) > 0 && params[0].Progress != nil {
-		dumpReader = &progressReader{reader: dumpReader, report: params[0].Progress}
-	}
-	reader, writer := io.Pipe()
-
-	go func() {
-		defer writer.Close()
-
-		zipWriter := zip.NewWriter(writer)
-		defer zipWriter.Close()
-
-		fileWriter, err := zipWriter.Create("dump.dump")
-		if err != nil {
-			writer.CloseWithError(fmt.Errorf("error creating zip file: %w", err))
-			return
-		}
-
-		if _, err := io.Copy(fileWriter, dumpReader); err != nil {
-			writer.CloseWithError(fmt.Errorf("error writing to zip file: %w", err))
-			return
-		}
-	}()
-
-	return reader
-}
-
 // RestoreZip downloads or copies the ZIP from the given url or path, unzips it,
 // and runs the psql command to restore the database.
 //
@@ -376,6 +344,12 @@ func (Client) DatabaseSize(version PGVersion, connString string) (int64, error) 
 		return 0, fmt.Errorf("error parsing database size: %w", err)
 	}
 	return size, nil
+}
+
+// NewProgressReader wraps reader and calls report with the cumulative number of
+// bytes read, at most about once per second and once at EOF.
+func NewProgressReader(reader io.Reader, report func(int64)) io.Reader {
+	return &progressReader{reader: reader, report: report}
 }
 
 type progressReader struct {

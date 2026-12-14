@@ -29,7 +29,7 @@ WHERE latest.status = 'failed';
 -- name: BackupsServiceExportConfigurations :many
 SELECT backups.*, databases.name AS database_name, destinations.name AS destination_name
 FROM backups
-INNER JOIN databases ON databases.id = backups.database_id
+LEFT JOIN databases ON databases.id = backups.database_id
 LEFT JOIN destinations ON destinations.id = backups.destination_id
 ORDER BY backups.created_at;
 

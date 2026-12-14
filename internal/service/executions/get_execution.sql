@@ -5,5 +5,5 @@ SELECT
   databases.pg_version AS database_pg_version
 FROM executions
 INNER JOIN backups ON backups.id = executions.backup_id
-INNER JOIN databases ON databases.id = backups.database_id
+LEFT JOIN databases ON databases.id = backups.database_id
 WHERE executions.id = @id;

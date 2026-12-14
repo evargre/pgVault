@@ -10,8 +10,27 @@ SELECT
   backups.opt_create as backup_opt_create,	
   backups.opt_no_comments as backup_opt_no_comments,
 
-  pgp_sym_decrypt(databases.connection_string, @encryption_key) AS decrypted_database_connection_string,
+  backups.database_id as backup_database_id,
+  (
+    CASE WHEN databases.connection_string IS NOT NULL
+    THEN pgp_sym_decrypt(databases.connection_string, @encryption_key)
+    ELSE ''
+    END
+  ) AS decrypted_database_connection_string,
   databases.pg_version as database_pg_version,
+
+  backups.sftp_host as backup_sftp_host,
+  backups.sftp_port as backup_sftp_port,
+  backups.sftp_user as backup_sftp_user,
+  backups.sftp_auth_type as backup_sftp_auth_type,
+  backups.sftp_host_fingerprint as backup_sftp_host_fingerprint,
+  backups.sftp_paths as backup_sftp_paths,
+  (
+    CASE WHEN backups.sftp_secret IS NOT NULL
+    THEN pgp_sym_decrypt(backups.sftp_secret, @encryption_key)
+    ELSE ''
+    END
+  ) AS decrypted_sftp_secret,
 
   destinations.bucket_name as destination_bucket_name,
   destinations.region as destination_region,
@@ -31,6 +50,6 @@ SELECT
     END
   ) AS decrypted_destination_secret_key
 FROM backups
-INNER JOIN databases ON backups.database_id = databases.id
+LEFT JOIN databases ON backups.database_id = databases.id
 LEFT JOIN destinations ON backups.destination_id = destinations.id
 WHERE backups.id = @backup_id;

@@ -83,7 +83,7 @@ func listExecutions(
 			nodx.Td(integrityBadge(execution.IntegrityStatus)),
 			nodx.Td(component.SpanText(execution.BackupTag)),
 			nodx.Td(component.SpanText(execution.BackupName)),
-			nodx.Td(component.SpanText(execution.DatabaseName)),
+			nodx.Td(component.SpanText(component.DatabaseLabel(execution.DatabaseName))),
 			nodx.Td(component.PrettyDestinationName(
 				execution.BackupIsLocal, execution.DestinationName,
 			)),

@@ -92,7 +92,7 @@ func listBackups(
 				),
 			),
 			nodx.Td(component.SpanText(backup.Tag)),
-			nodx.Td(component.SpanText(backup.DatabaseName)),
+			nodx.Td(component.SpanText(component.DatabaseLabel(backup.DatabaseName))),
 			nodx.Td(component.PrettyDestinationName(
 				backup.IsLocal, backup.DestinationName,
 			)),

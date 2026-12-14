@@ -1,6 +1,7 @@
 package executions
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -12,13 +13,18 @@ import (
 
 	"pgvault/internal/database/dbgen"
 	"pgvault/internal/integration/postgres"
+	"pgvault/internal/integration/sftp"
 	"pgvault/internal/logger"
 	"pgvault/internal/util/strutil"
 	"pgvault/internal/util/timeutil"
 	"github.com/google/uuid"
 )
 
-// RunExecution runs a backup execution.
+// DumpEntryName is the name of the PostgreSQL dump inside a backup ZIP.
+const DumpEntryName = "dump.dump"
+
+// RunExecution runs a backup execution. A backup task may copy a PostgreSQL
+// database, remote files over SFTP, or both; the result is always one ZIP.
 func (s *Service) RunExecution(ctx context.Context, backupID uuid.UUID) error {
 	updateExec := func(params dbgen.ExecutionsServiceUpdateExecutionParams) error {
 		status := params.Status.String
@@ -101,6 +107,12 @@ func (s *Service) RunExecution(ctx context.Context, backupID uuid.UUID) error {
 		})
 	}
 
+	hasDatabase := back.BackupDatabaseID.Valid
+	hasSFTP := back.BackupSftpHost.Valid
+	if !hasDatabase && !hasSFTP {
+		return fail(fmt.Errorf("backup task has neither a database nor SFTP files to copy"), "")
+	}
+
 	isConfiguredLocal := back.DestinationType.Valid && back.DestinationType.String == "local"
 	isLocal := back.BackupIsLocal || isConfiguredLocal
 	localBasePath := "/backups"
@@ -118,42 +130,89 @@ func (s *Service) RunExecution(ctx context.Context, backupID uuid.UUID) error {
 		}
 	}
 
-	pgVersion, err := s.ints.PGClient.ParseVersion(back.DatabasePgVersion)
-	if err != nil {
-		return fail(err, "")
-	}
-	if err = s.ints.PGClient.Test(pgVersion, back.DecryptedDatabaseConnectionString); err != nil {
-		return fail(err, "")
+	var pgVersion postgres.PGVersion
+	var estimatedSize int64
+	if hasDatabase {
+		pgVersion, err = s.ints.PGClient.ParseVersion(back.DatabasePgVersion.String)
+		if err != nil {
+			return fail(err, "")
+		}
+		if err = s.ints.PGClient.Test(pgVersion, back.DecryptedDatabaseConnectionString); err != nil {
+			return fail(err, "")
+		}
+		size, sizeErr := s.ints.PGClient.DatabaseSize(pgVersion, back.DecryptedDatabaseConnectionString)
+		if sizeErr != nil {
+			logger.Error("could not estimate backup size", logger.KV{
+				"execution_id": ex.ID.String(), "error": sizeErr.Error(),
+			})
+		} else {
+			estimatedSize = size
+		}
 	}
 
-	estimatedSize, sizeErr := s.ints.PGClient.DatabaseSize(pgVersion, back.DecryptedDatabaseConnectionString)
-	if sizeErr != nil {
-		logger.Error("could not estimate backup size", logger.KV{
-			"execution_id": ex.ID.String(), "error": sizeErr.Error(),
-		})
-		estimatedSize = 0
+	var sftpConfig sftp.Config
+	if hasSFTP {
+		sftpConfig = sftp.Config{
+			Host:            back.BackupSftpHost.String,
+			Port:            int(back.BackupSftpPort.Int32),
+			User:            back.BackupSftpUser.String,
+			AuthType:        back.BackupSftpAuthType.String,
+			Secret:          back.DecryptedSftpSecret,
+			HostFingerprint: back.BackupSftpHostFingerprint.String,
+			Paths:           sftp.SplitPaths(back.BackupSftpPaths.String),
+		}
+		if err = sftp.Test(sftpConfig); err != nil {
+			return fail(err, "")
+		}
 	}
-	setProgress("dumping and uploading", 0, estimatedSize)
 
 	var processedBytes atomic.Int64
-	dumpReader := s.ints.PGClient.DumpZip(
-		pgVersion, back.DecryptedDatabaseConnectionString, postgres.DumpParams{
-			DataOnly: back.BackupOptDataOnly, SchemaOnly: back.BackupOptSchemaOnly,
-			Clean: back.BackupOptClean, IfExists: back.BackupOptIfExists,
-			Create: back.BackupOptCreate, NoComments: back.BackupOptNoComments,
-			Context: executionCtx,
-			Progress: func(processed int64) {
+	if hasDatabase {
+		setProgress("dumping and uploading", 0, estimatedSize)
+	} else {
+		setProgress("copying remote files", 0, 0)
+	}
+
+	// The ZIP is produced in a goroutine and streamed straight into the
+	// storage upload, so nothing is staged in /tmp.
+	archiveReader, archiveWriter := io.Pipe()
+	var dumpReader io.Reader
+	if hasDatabase {
+		dumpReader = s.ints.PGClient.Dump(
+			pgVersion, back.DecryptedDatabaseConnectionString, postgres.DumpParams{
+				DataOnly: back.BackupOptDataOnly, SchemaOnly: back.BackupOptSchemaOnly,
+				Clean: back.BackupOptClean, IfExists: back.BackupOptIfExists,
+				Create: back.BackupOptCreate, NoComments: back.BackupOptNoComments,
+				Context: executionCtx,
+			},
+		)
+	}
+
+	go func() {
+		zipWriter := zip.NewWriter(archiveWriter)
+		err := writeBackupArchive(executionCtx, zipWriter, archiveArgs{
+			dumpReader: dumpReader,
+			sftpConfig: sftpConfig, hasSFTP: hasSFTP,
+			onDumpProgress: func(processed int64) {
 				processedBytes.Store(processed)
 				setProgress("dumping and uploading", processed, estimatedSize)
 			},
-		},
-	)
+			onFilesProgress: func(copied int64) {
+				processedBytes.Store(copied)
+				setProgress("copying remote files", copied, 0)
+			},
+		})
+		if err == nil {
+			err = zipWriter.Close()
+		}
+		archiveWriter.CloseWithError(err)
+	}()
 
 	date := time.Now().Format(timeutil.LayoutSlashYYYYMMDD)
 	file := fmt.Sprintf("dump-%s-%s.zip", time.Now().Format(timeutil.LayoutYYYYMMDDHHMMSS), uuid.NewString())
 	path := strutil.CreatePath(false, back.BackupDestDir, date, file)
 	hasher := sha256.New()
-	uploadReader := io.TeeReader(dumpReader, hasher)
+	uploadReader := io.TeeReader(archiveReader, hasher)
 	var fileSize int64
 	if isLocal {
 		fileSize, err = s.ints.StorageClient.LocalUploadAt(localBasePath, path, uploadReader)
@@ -165,6 +224,8 @@ func (s *Service) RunExecution(ctx context.Context, backupID uuid.UUID) error {
 		)
 	}
 	if err != nil {
+		// Unblock the archive goroutine so it can stop.
+		_ = archiveReader.CloseWithError(err)
 		return fail(err, path)
 	}
 	checksum := hex.EncodeToString(hasher.Sum(nil))
@@ -185,4 +246,37 @@ func (s *Service) RunExecution(ctx context.Context, backupID uuid.UUID) error {
 			Valid: true, Int64: processedBytes.Load(),
 		},
 	})
+}
+
+type archiveArgs struct {
+	// dumpReader streams the pg_dump output; nil when the task has no database.
+	dumpReader     io.Reader
+	onDumpProgress func(int64)
+
+	// hasSFTP is false when the task does not copy remote files.
+	hasSFTP         bool
+	sftpConfig      sftp.Config
+	onFilesProgress func(int64)
+}
+
+// writeBackupArchive writes the PostgreSQL dump (as dump.dump) and/or the
+// remote files (under files/) into zipWriter.
+func writeBackupArchive(ctx context.Context, zipWriter *zip.Writer, args archiveArgs) error {
+	if args.dumpReader != nil {
+		reader := postgres.NewProgressReader(args.dumpReader, args.onDumpProgress)
+		entry, err := zipWriter.Create(DumpEntryName)
+		if err != nil {
+			return fmt.Errorf("error creating zip entry for dump: %w", err)
+		}
+		if _, err := io.Copy(entry, reader); err != nil {
+			return fmt.Errorf("error writing dump to zip: %w", err)
+		}
+	}
+
+	if args.hasSFTP {
+		if err := sftp.WriteFiles(ctx, args.sftpConfig, zipWriter, args.onFilesProgress); err != nil {
+			return err
+		}
+	}
+	return nil
 }

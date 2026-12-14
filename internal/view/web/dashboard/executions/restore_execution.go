@@ -53,9 +53,15 @@ func (h *handlers) restoreExecutionHandler(c echo.Context) error {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
 
+	if !execution.DatabaseID.Valid {
+		return respondhtmx.ToastError(
+			c, "This backup has no PostgreSQL dump to restore",
+		)
+	}
+
 	if formData.ConnString != "" {
 		err := h.servs.DatabasesService.TestDatabase(
-			ctx, execution.DatabasePgVersion, formData.ConnString,
+			ctx, execution.DatabasePgVersion.String, formData.ConnString,
 		)
 		if err != nil {
 			return respondhtmx.ToastError(c, err.Error())
@@ -157,7 +163,7 @@ func restoreExecutionForm(
 									nodx.Value(db.ID.String()),
 									nodx.Text(db.Name),
 									nodx.If(
-										db.ID == execution.DatabaseID,
+										execution.DatabaseID.Valid && db.ID == execution.DatabaseID.UUID,
 										nodx.Selected(""),
 									),
 								)
@@ -187,7 +193,7 @@ func restoreExecutionForm(
 					nodx.Div(
 						nodx.P(
 							component.BText(fmt.Sprintf(
-								"This restoration uses psql v%s", execution.DatabasePgVersion,
+								"This restoration uses psql v%s", execution.DatabasePgVersion.String,
 							)),
 						),
 						component.PText(`
@@ -232,7 +238,7 @@ func restoreExecutionModal() nodx.Node {
 }
 
 func RestoreExecutionActionButton(execution dbgen.ExecutionsServicePaginateExecutionsRow) nodx.Node {
-	if execution.Status != "success" || !execution.Path.Valid {
+	if execution.Status != "success" || !execution.Path.Valid || !execution.DatabasePgVersion.Valid {
 		return nil
 	}
 
@@ -256,7 +262,7 @@ func RestoreExecutionButton(execution dbgen.ExecutionsServicePaginateExecutionsR
 }
 
 func restoreExecutionButton(execution dbgen.ExecutionsServicePaginateExecutionsRow) nodx.Node {
-	if execution.Status != "success" || !execution.Path.Valid {
+	if execution.Status != "success" || !execution.Path.Valid || !execution.DatabasePgVersion.Valid {
 		return nil
 	}
 

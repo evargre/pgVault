@@ -80,6 +80,17 @@ func (s *Service) RunRestoration(
 		})
 	}
 
+	if !execution.DatabaseID.Valid {
+		err := fmt.Errorf("this backup has no PostgreSQL dump to restore")
+		logError(err)
+		return updateRes(dbgen.RestorationsServiceUpdateRestorationParams{
+			ID:         res.ID,
+			Status:     sql.NullString{Valid: true, String: "failed"},
+			Message:    sql.NullString{Valid: true, String: err.Error()},
+			FinishedAt: sql.NullTime{Valid: true, Time: time.Now()},
+		})
+	}
+
 	if databaseID.Valid {
 		db, err := s.databasesService.GetDatabase(ctx, databaseID.UUID)
 		if err != nil {
@@ -94,7 +105,7 @@ func (s *Service) RunRestoration(
 		connString = db.DecryptedConnectionString
 	}
 
-	pgVersion, err := s.ints.PGClient.ParseVersion(execution.DatabasePgVersion)
+	pgVersion, err := s.ints.PGClient.ParseVersion(execution.DatabasePgVersion.String)
 	if err != nil {
 		logError(err)
 		return updateRes(dbgen.RestorationsServiceUpdateRestorationParams{
